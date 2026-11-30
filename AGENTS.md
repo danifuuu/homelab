@@ -16,13 +16,13 @@ The real entrypoint is `k8s/kustomization.yaml`. It references these Kustomizati
 
 - `k8s/infra-kustomizations/flux-releases.yaml` — stage 1 (namespaces/HelmReleases/CRDs), every entry has `wait: true`
 - `k8s/infra-kustomizations/flux-resources.yaml` — stage 2 (custom resources, `dependsOn` stage 1)
-- `k8s/services-kustomizations/flux-releases.yaml` — services (jellyfin, telegram-bot)
+- `k8s/services-kustomizations/flux-releases.yaml` — services (telegram-bot, opengym, orca; jellyfin disabled)
 
 To add a component: create `k8s/infrastructure/<name>/` with its release manifests, add a `resources/` subdir if it creates custom resources, then register a release-stage `Kustomization` in `flux-releases.yaml` (and a `dependsOn` resources-stage entry in `flux-resources.yaml` when needed).
 
 `wait: true` on stage 1 is required for `dependsOn` to gate on HelmRelease/CRD readiness (without it, `dependsOn` only waits for manifests to be applied).
 
-Current service state: jellyfin is **disabled** (manifests kept in `k8s/services/jellyfin/`, Flux Kustomization commented out in `flux-releases.yaml`); telegram-bot is **enabled**; `project-zomboid` has been removed.
+Current service state: jellyfin is **disabled** (manifests kept in `k8s/services/jellyfin/`, Flux Kustomization commented out in `flux-releases.yaml`); telegram-bot, opengym and orca are **enabled**; `project-zomboid` has been removed.
 
 `k8s/flux-system/gotk-sync.yaml` and `gotk-components.yaml` are Flux-generated — don't hand-edit them; re-run bootstrap if needed.
 
@@ -61,6 +61,17 @@ go build ./...          # in .github/scripts/flux-diff/
 ```
 
 There is no test suite or lint/typecheck config in this repo.
+
+## Orca worker cluster access
+
+When running inside the Orca server pod (`k8s/services/orca`), `KUBECONFIG` is set to a read-only in-cluster kubeconfig for the `orca` ServiceAccount. `kubectl`, `flux` and `kustomize` are installed.
+
+- Allowed: `kubectl get/describe/logs/top/events`, `flux get`, `kustomize build`.
+- Use `-A` or `-n` explicitly; the default context namespace is `orca`.
+- Not allowed: Secrets, `pods/exec`, `pods/attach`, `pods/portforward`, and every write verb. `helm list` needs Secrets; use `flux get helmreleases -A` instead.
+- ConfigMaps and pod logs are readable and may contain sensitive values; treat them as private.
+- Changes are GitOps only: commit/push and let Flux reconcile. Do not attempt `kubectl apply/delete`.
+- `talosctl` is not available in the pod; node-level work stays on a trusted workstation.
 
 ## CI
 

@@ -4,6 +4,8 @@ namespace: orca
 resources:
   - ./namespace.yaml
   - ./pvc.yaml
+  - ./rbac.yaml
+  - ./kubeconfig.yaml
   - ./deployment.yaml
   - ./service.yaml
   - ./tailscale-ingress.yaml

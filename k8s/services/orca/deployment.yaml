@@ -24,11 +24,14 @@ spec:
       # shows it as the machine name. The generated pod name changes on every
       # restart, which would make both noisy.
       hostname: orca
+      # Read-only cluster access. The SA token is the pod's projected token;
+      # the kubeconfig in /etc/orca points at it via tokenFile.
+      serviceAccountName: orca
+      automountServiceAccountToken: true
       # Orca can technically run anywhere, but keep the dev workload off the
       # control plane like the rest of the services.
       nodeSelector:
         node-role.kubernetes.io/worker: ""
-      automountServiceAccountToken: false
       terminationGracePeriodSeconds: 60
       securityContext:
         fsGroup: 1001
@@ -87,6 +90,8 @@ spec:
               value: /home/orca/.local/share
             - name: ORCA_USER_DATA_PATH
               value: /home/orca/.orca-data
+            - name: KUBECONFIG
+              value: /etc/orca/config
             - name: TMPDIR
               value: /home/orca/.tmp
             - name: LANG
@@ -135,12 +140,18 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /home/orca
+            - name: kubeconfig
+              mountPath: /etc/orca
+              readOnly: true
             - name: dshm
               mountPath: /dev/shm
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: orca-data
+        - name: kubeconfig
+          configMap:
+            name: orca-kubeconfig
         - name: dshm
           emptyDir:
             medium: Memory
