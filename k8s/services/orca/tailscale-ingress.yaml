@@ -1,0 +1,23 @@
+---
+# Exposes the Orca runtime to the tailnet only. Deliberately no
+# `tailscale.com/funnel: "true"`: the Orca docs are explicit that the runtime
+# port must not be reachable from the public internet.
+#
+# `tls.hosts` sets the MagicDNS short name; the operator appends the tailnet
+# domain, so this becomes orca.<tailnet>.ts.net. The same hostname is passed to
+# `orca-ide serve --pairing-address` in deployment.yaml — change both together.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: orca
+  namespace: orca
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: orca
+      port:
+        number: 6768
+  tls:
+    - hosts:
+        - orca
