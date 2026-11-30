@@ -1,19 +1,24 @@
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: jellyfin-operators
-  namespace: flux-system
-spec:
-  interval: 10m0s
-  retryInterval: 1m0s
-  timeout: 10m0s
-  wait: true
-  path: ./k8s/services/jellyfin
-  prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
+# Jellyfin is disabled (2026-11-30). The manifests are intentionally kept in
+# k8s/services/jellyfin; uncomment this Kustomization to re-enable the service.
+# Because prune is true, removing the Kustomization deletes the jellyfin
+# namespace, the Helm release and the jellyfin-config/jellyfin-media PVCs.
+#
+# ---
+# apiVersion: kustomize.toolkit.fluxcd.io/v1
+# kind: Kustomization
+# metadata:
+#   name: jellyfin-operators
+#   namespace: flux-system
+# spec:
+#   interval: 10m0s
+#   retryInterval: 1m0s
+#   timeout: 10m0s
+#   wait: true
+#   path: ./k8s/services/jellyfin
+#   prune: true
+#   sourceRef:
+#     kind: GitRepository
+#     name: flux-system
 
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
