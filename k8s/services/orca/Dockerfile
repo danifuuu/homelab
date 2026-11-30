@@ -38,13 +38,20 @@ RUN apt-get update \
 # OpenCode 2 ships as platform-specific npm packages that contain a native
 # binary. Install the linux-x64 bundle directly; no npm install is needed.
 # (The Node base is kept for project work and npm-based MCP servers.)
+#
+# Orca launches the OpenCode 2 terminal integration as `opencode2`, using the
+# legacy shim the official installer creates. Without it, terminal tabs fail
+# with `opencode2: command not found` even though `opencode` works.
 RUN set -eux; \
     curl -fsSL -o /tmp/opencode.tgz \
       "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-${OPENCODE_VERSION}.tgz"; \
     tar -xzf /tmp/opencode.tgz -C /tmp; \
     install -m 0755 /tmp/package/bin/opencode /usr/local/bin/opencode; \
+    printf '#!/bin/sh\nexec /usr/local/bin/opencode "$@"\n' > /usr/local/bin/opencode2; \
+    chmod 0755 /usr/local/bin/opencode2; \
     rm -rf /tmp/package /tmp/opencode.tgz; \
-    opencode --version
+    opencode --version; \
+    opencode2 --version
 
 # Verify the release asset against the published checksum before unpacking.
 RUN set -eux; \
