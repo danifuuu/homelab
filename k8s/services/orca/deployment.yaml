@@ -1,0 +1,147 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orca
+  namespace: orca
+  labels:
+    app: orca
+spec:
+  # The runtime keeps an instance lock and a terminal daemon on the RWO volume;
+  # never run two pods against it. Recreate also avoids a rolling update that
+  # would kill a working pod before its replacement is ready.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: orca
+  template:
+    metadata:
+      labels:
+        app: orca
+    spec:
+      # Stable hostname: Orca records it in the data-root lock and the phone
+      # shows it as the machine name. The generated pod name changes on every
+      # restart, which would make both noisy.
+      hostname: orca
+      # Orca can technically run anywhere, but keep the dev workload off the
+      # control plane like the rest of the services.
+      nodeSelector:
+        node-role.kubernetes.io/worker: ""
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # A fresh Longhorn volume is root-owned. Orca refuses a data root that
+        # other users can read, so create the private layout before it starts.
+        - name: prepare-data
+          image: busybox:1.37
+          command:
+            - sh
+            - -c
+            - mkdir -p /home/orca/.config /home/orca/.local/share /home/orca/.orca-data /home/orca/.tmp && chown 1001:1001 /home/orca /home/orca/.config /home/orca/.local /home/orca/.local/share /home/orca/.orca-data /home/orca/.tmp && chmod 700 /home/orca /home/orca/.orca-data
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            # Keep the default root capabilities here: chown/chmod need
+            # CAP_CHOWN and CAP_FOWNER. The main container drops everything.
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: data
+              mountPath: /home/orca
+      containers:
+        - name: orca
+          # Built by .github/workflows/orca-image.yaml. The package must be
+          # public (or add an imagePullSecret) for the cluster to pull it.
+          # After a new image is pushed: kubectl -n orca rollout restart deploy/orca
+          image: ghcr.io/danifuuu/orca-server:latest
+          imagePullPolicy: Always
+          args:
+            - serve
+            - --bind
+            - 0.0.0.0
+            - --port
+            - "6768"
+            # Pair on demand with `orca-ide pair --mobile`; no pairing link is
+            # printed on every restart. Existing paired phones keep access.
+            - --no-pairing
+            # Must match the Tailscale Ingress host in tailscale-ingress.yaml.
+            - --pairing-address
+            - wss://orca.tailcac74e.ts.net
+          env:
+            - name: HOME
+              value: /home/orca
+            - name: XDG_CONFIG_HOME
+              value: /home/orca/.config
+            - name: XDG_DATA_HOME
+              value: /home/orca/.local/share
+            - name: ORCA_USER_DATA_PATH
+              value: /home/orca/.orca-data
+            - name: TMPDIR
+              value: /home/orca/.tmp
+            - name: LANG
+              value: C.UTF-8
+            - name: TERM
+              value: xterm-256color
+            # Keep the Orca Node process inside the container memory limit.
+            - name: NODE_OPTIONS
+              value: --max-old-space-size=2048
+            # Agent CLIs are updated by rebuilding the image, not at runtime.
+            - name: DISABLE_AUTOUPDATER
+              value: "1"
+          ports:
+            - name: ws
+              containerPort: 6768
+              protocol: TCP
+          # No liveness probe on purpose: restarting the container kills every
+          # running agent. A hung server is better handled by a manual rollout.
+          startupProbe:
+            tcpSocket:
+              port: ws
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket:
+              port: ws
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              # Idle is ~600Mi; agents dominate the rest. Raise this (and the
+              # request) if you routinely run several agents in parallel.
+              memory: 4Gi
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /home/orca
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: orca-data
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi

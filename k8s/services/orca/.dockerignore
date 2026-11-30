@@ -1,0 +1,4 @@
+# Build context only needs the Dockerfile; everything else in this directory
+# is Kubernetes manifests.
+*
+!Dockerfile

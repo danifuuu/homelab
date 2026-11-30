@@ -1,0 +1,15 @@
+# Orca owns the repositories, worktrees, agent accounts and agent sessions.
+# This volume is the whole server state: losing it means re-authenticating the
+# agents and re-cloning the repos. Keep the default two-replica Longhorn class.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: orca-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      # Worktrees duplicate the repositories. Longhorn can expand this later.
+      storage: 30Gi

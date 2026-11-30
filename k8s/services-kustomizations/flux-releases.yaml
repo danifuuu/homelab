@@ -58,3 +58,24 @@ spec:
   # must be up before the Funnel proxy can be created.
   dependsOn:
     - name: tailscale-operators
+
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: orca-operators
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  retryInterval: 1m0s
+  # The first reconcile pulls the Orca image and starts the runtime.
+  timeout: 10m0s
+  wait: true
+  path: ./k8s/services/orca
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # The runtime is published through a tailnet-only Tailscale Ingress.
+  dependsOn:
+    - name: tailscale-operators
