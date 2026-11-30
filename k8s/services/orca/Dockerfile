@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 #
 # Orca's headless server, not the Electron desktop app. The server tarball
-# bundles its own Node runtime; this image only adds the agent CLIs and the
-# usual shell/git tooling.
+# bundles its own Node runtime; this image adds OpenCode and the usual
+# shell/git tooling.
 #
 # Bump ORCA_VERSION and re-run .github/workflows/orca-image.yaml. The mobile
 # app negotiates a protocol with the server, so keep the phone app updated when
@@ -10,8 +10,7 @@
 FROM node:24-bookworm-slim
 
 ARG ORCA_VERSION=1.4.284
-ARG CLAUDE_CODE_VERSION=2.1.332
-ARG CODEX_VERSION=0.172.0
+ARG OPENCODE_VERSION=2.4.3
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -36,20 +35,16 @@ RUN apt-get update \
       xz-utils \
  && rm -rf /var/lib/apt/lists/*
 
-# The agent CLIs are updated by rebuilding this image. They install under
-# /usr/local and run as the unprivileged orca user.
-#
-# npm 12 blocks dependency install scripts by default, and Claude Code needs
-# its postinstall to replace the wrapper with the native binary. Install with
-# --ignore-scripts and run that step explicitly so the build works on both npm
-# 11 and 12.
-RUN npm install -g --ignore-scripts --no-fund --no-audit \
-      "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
-      "@openai/codex@${CODEX_VERSION}" \
- && node /usr/local/lib/node_modules/@anthropic-ai/claude-code/install.cjs \
- && claude --version >/dev/null \
- && codex --version >/dev/null \
- && npm cache clean --force
+# OpenCode 2 ships as platform-specific npm packages that contain a native
+# binary. Install the linux-x64 bundle directly; no npm install is needed.
+# (The Node base is kept for project work and npm-based MCP servers.)
+RUN set -eux; \
+    curl -fsSL -o /tmp/opencode.tgz \
+      "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-${OPENCODE_VERSION}.tgz"; \
+    tar -xzf /tmp/opencode.tgz -C /tmp; \
+    install -m 0755 /tmp/package/bin/opencode /usr/local/bin/opencode; \
+    rm -rf /tmp/package /tmp/opencode.tgz; \
+    opencode --version
 
 # Verify the release asset against the published checksum before unpacking.
 RUN set -eux; \
