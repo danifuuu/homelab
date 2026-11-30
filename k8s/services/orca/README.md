@@ -6,14 +6,15 @@ processes and sessions.
 
 - **Deployment:** one pod, pinned to the worker, `Recreate` strategy.
 - **Storage:** `orca-data` (Longhorn, 30 GiB) holds `/home/orca`: repos,
-  worktrees, agent OAuth credentials, GitHub credentials and session state.
+  worktrees, agent credentials, GitHub credentials and session state.
 - **Access:** tailnet only, through the Tailscale Ingress at
   `wss://orca.tailcac74e.ts.net`. There is deliberately no Funnel annotation.
   The phone client is the Orca Mobile app; the server-only build does not ship
   a browser web client.
 - **Image:** built from `Dockerfile` by
   `.github/workflows/orca-image.yaml` and pushed to
-  `ghcr.io/danifuuu/orca-server:latest`.
+  `ghcr.io/danifuuu/orca-server:latest`. It pins Orca 1.4.284 and OpenCode
+  2.4.3.
 
 ## First deploy
 
@@ -49,20 +50,19 @@ into the app's Pair screen. The phone must be connected to the tailnet.
 - Use `--address wss://...`, not just the hostname: without the scheme the CLI
   advertises `ws://host:6768`, which the Tailscale Ingress does not serve.
 
-## Sign in the agent accounts (OAuth)
+## Sign in OpenCode (DeepSeek)
 
-Run these inside the pod, one at a time. They print a URL/device code that can
-be completed on the phone:
+Run this inside the pod. It opens OpenCode's provider picker; choose
+**DeepSeek** and paste the DeepSeek API key:
 
 ```bash
-kubectl -n orca exec -it deploy/orca -- orca-ide account add --agent claude
-kubectl -n orca exec -it deploy/orca -- orca-ide account add --agent codex
+kubectl -n orca exec -it deploy/orca -- orca-ide account add --agent opencode
 ```
 
 This is a one-time bootstrap and needs a terminal with `kubectl` access; after
 that, pairing and day-to-day agent work are phone-only. Orca stores the
-accounts on the PVC. `Claude Code` and `Codex` are baked into the image; add
-OpenCode later by extending the Dockerfile.
+OpenCode credential on the PVC. OpenCode is baked into the image; add Claude
+Code, Codex or another CLI later by extending the Dockerfile.
 
 ## GitHub access and the first repo
 
@@ -94,7 +94,7 @@ kubectl -n orca rollout restart deploy/orca
 Bump these in `Dockerfile` when needed:
 
 - `ORCA_VERSION` — keep it compatible with the installed mobile app.
-- `CLAUDE_CODE_VERSION` / `CODEX_VERSION` — agent CLI versions.
+- `OPENCODE_VERSION` — OpenCode CLI version (currently the OpenCode 2 line).
 
 ## Operational notes
 
@@ -105,7 +105,7 @@ Bump these in `Dockerfile` when needed:
   limit/request if you run several agents in parallel.
 - **Storage performance:** Longhorn is HDD-backed here, so large `git status`,
   `npm install` and build steps are slow. The 30 GiB volume can be expanded.
-- **Backups:** this volume contains OAuth tokens and GitHub credentials.
+- **Backups:** this volume contains OpenCode/API and GitHub credentials.
   Longhorn snapshots/backups are not configured by this repo; losing the PVC
   means re-authenticating the agents and re-cloning repos. Longhorn volumes are
   not encrypted at rest by default.
