@@ -78,6 +78,45 @@ After that, create worktrees and start agents from the mobile app. The usual
 checks still apply; install any project-specific toolchain (Go, Helm, etc.) by
 extending the image rather than installing into the running pod.
 
+## Cluster access (read-only)
+
+The pod has a dedicated `orca` ServiceAccount and an in-cluster kubeconfig at
+`/etc/orca/config` (`KUBECONFIG` is already set). The kubeconfig uses the pod's
+projected service-account token via `tokenFile`, so the token is short-lived
+and rotated by Kubernetes; there is no static cluster credential in Git or on
+the PVC.
+
+Installed for the agent:
+
+- `kubectl` (matches the cluster's v1.35 line)
+- `flux`
+- `kustomize`
+
+Allowed: `kubectl get/describe/logs/top/events`, `flux get`, `kustomize build`,
+and read access to Flux, Longhorn, monitoring, cert-manager,
+external-secrets, Gateway API and Tailscale CRDs. The context namespace is
+`orca`; use `-A` or `-n` explicitly.
+
+Not allowed by design: reading Secrets, `pods/exec`, `pods/attach`,
+`pods/portforward`, and every write verb. `helm list` will not work because
+Helm stores releases in Secrets; use `flux get helmreleases -A` instead.
+Read access still includes ConfigMaps and pod logs, which can contain sensitive
+values; treat them as private.
+
+Verify from the pod:
+
+```bash
+kubectl -n orca exec deploy/orca -- kubectl get nodes
+kubectl -n orca exec deploy/orca -- kubectl auth can-i --list
+kubectl -n orca exec deploy/orca -- flux get kustomizations -A
+kubectl -n orca exec deploy/orca -- kustomize build /home/orca/orca/projects/homelab/k8s >/dev/null
+```
+
+Changes still go through Git and Flux. Do not add a cluster-admin kubeconfig
+or `cluster-admin` binding to the pod. `talosctl`/`talosconfig` are deliberately
+not provided; Talos has no RBAC and node-level access should stay on a trusted
+workstation.
+
 ## Updating
 
 The deployment uses `:latest` with `imagePullPolicy: Always`, but Kubernetes

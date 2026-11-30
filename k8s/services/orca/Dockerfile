@@ -11,6 +11,9 @@ FROM node:24-bookworm-slim
 
 ARG ORCA_VERSION=1.4.284
 ARG OPENCODE_VERSION=2.4.3
+ARG KUBECTL_VERSION=v1.35.2
+ARG FLUX_VERSION=2.10.1
+ARG KUSTOMIZE_VERSION=5.8.1
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -52,6 +55,31 @@ RUN set -eux; \
     rm -rf /tmp/package /tmp/opencode.tgz; \
     opencode --version; \
     opencode2 --version
+
+# Cluster tooling for the read-only ServiceAccount. Versions track the
+# cluster/server and the repo's Flux/kustomize versions.
+RUN set -eux; \
+    curl -fsSLo /tmp/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"; \
+    echo "$(curl -fsSL "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl.sha256")  /tmp/kubectl" | sha256sum -c -; \
+    install -m 0755 /tmp/kubectl /usr/local/bin/kubectl; \
+    curl -fsSLo "/tmp/flux_${FLUX_VERSION}_linux_amd64.tar.gz" "https://github.com/fluxcd/flux2/releases/download/v${FLUX_VERSION}/flux_${FLUX_VERSION}_linux_amd64.tar.gz"; \
+    curl -fsSLo "/tmp/flux_${FLUX_VERSION}_checksums.txt" "https://github.com/fluxcd/flux2/releases/download/v${FLUX_VERSION}/flux_${FLUX_VERSION}_checksums.txt"; \
+    sum="$(grep "flux_${FLUX_VERSION}_linux_amd64.tar.gz" "/tmp/flux_${FLUX_VERSION}_checksums.txt")"; \
+    test -n "$sum"; \
+    (cd /tmp && printf '%s\n' "$sum" | sha256sum -c -); \
+    tar -xzf "/tmp/flux_${FLUX_VERSION}_linux_amd64.tar.gz" -C /tmp flux; \
+    install -m 0755 /tmp/flux /usr/local/bin/flux; \
+    curl -fsSLo "/tmp/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"; \
+    curl -fsSLo "/tmp/kustomize_v${KUSTOMIZE_VERSION}_checksums.txt" "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/checksums.txt"; \
+    sum="$(grep "kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" "/tmp/kustomize_v${KUSTOMIZE_VERSION}_checksums.txt")"; \
+    test -n "$sum"; \
+    (cd /tmp && printf '%s\n' "$sum" | sha256sum -c -); \
+    tar -xzf "/tmp/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" -C /tmp kustomize; \
+    install -m 0755 /tmp/kustomize /usr/local/bin/kustomize; \
+    rm -f /tmp/kubectl "/tmp/flux_${FLUX_VERSION}_linux_amd64.tar.gz" "/tmp/flux_${FLUX_VERSION}_checksums.txt" /tmp/flux "/tmp/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" "/tmp/kustomize_v${KUSTOMIZE_VERSION}_checksums.txt" /tmp/kustomize; \
+    kubectl version --client; \
+    flux --version; \
+    kustomize version
 
 # Verify the release asset against the published checksum before unpacking.
 RUN set -eux; \
