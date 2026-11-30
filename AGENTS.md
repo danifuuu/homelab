@@ -22,13 +22,13 @@ To add a component: create `k8s/infrastructure/<name>/` with its release manifes
 
 `wait: true` on stage 1 is required for `dependsOn` to gate on HelmRelease/CRD readiness (without it, `dependsOn` only waits for manifests to be applied).
 
-Current service state: jellyfin and telegram-bot are **enabled**; `project-zomboid` has been removed.
+Current service state: jellyfin is **disabled** (manifests kept in `k8s/services/jellyfin/`, Flux Kustomization commented out in `flux-releases.yaml`); telegram-bot is **enabled**; `project-zomboid` has been removed.
 
 `k8s/flux-system/gotk-sync.yaml` and `gotk-components.yaml` are Flux-generated — don't hand-edit them; re-run bootstrap if needed.
 
 ## Secrets
 
-Secrets are delivered by **External Secrets Operator** (`k8s/infrastructure/external-secrets/`) backed by **Bitwarden Secrets Manager**. `k8s/infrastructure/external-secrets/resources/` defines the `ClusterSecretStore bitwarden` and the `ExternalSecret`s for AdGuard, Jellyfin, the Telegram bot and Grafana.
+Secrets are delivered by **External Secrets Operator** (`k8s/infrastructure/external-secrets/`) backed by **Bitwarden Secrets Manager**. `k8s/infrastructure/external-secrets/resources/` defines the `ClusterSecretStore bitwarden` and the `ExternalSecret`s for AdGuard, the Telegram bot and Grafana. The Jellyfin `ExternalSecret` is kept commented out while the service is disabled.
 
 - Set up in Bitwarden: one secret per key, named `<namespace>/<KEY>` (see `resources/externalsecrets.yaml` for the full list), plus the org/project IDs in `resources/clustersecretstore.yaml`.
 - **One manual bootstrap** (not GitOps-managed): the Bitwarden machine-account token Secret `external-secrets/bitwarden-access-token` (key `token`).
