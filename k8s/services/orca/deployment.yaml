@@ -61,10 +61,10 @@ spec:
               mountPath: /home/orca
       containers:
         - name: orca
-          # Built by .github/workflows/orca-image.yaml. The package must be
-          # public (or add an imagePullSecret) for the cluster to pull it.
-          # After a new image is pushed: kubectl -n orca rollout restart deploy/orca
-          image: ghcr.io/danifuuu/orca-server:latest
+          # Built by .github/workflows/orca-image.yaml and published to
+          # Docker Hub like the m3uparser image. After a new image is pushed:
+          # kubectl -n orca rollout restart deploy/orca
+          image: danifuu/orca-server:latest
           imagePullPolicy: Always
           args:
             - serve

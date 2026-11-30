@@ -12,17 +12,14 @@ processes and sessions.
   The phone client is the Orca Mobile app; the server-only build does not ship
   a browser web client.
 - **Image:** built from `Dockerfile` by
-  `.github/workflows/orca-image.yaml` and pushed to
-  `ghcr.io/danifuuu/orca-server:latest`. It pins Orca 1.4.284 and OpenCode
-  2.4.3.
+  `.github/workflows/orca-image.yaml` and pushed to Docker Hub as
+  `danifuu/orca-server:latest`. It pins Orca 1.4.284 and OpenCode 2.4.3.
 
 ## First deploy
 
 1. Merge this change and let Flux create the namespace, PVC and pod.
-2. Make the GHCR package public once: GitHub → your profile/org → **Packages**
-   → `orca-server` → **Package settings** → **Change visibility** → **Public**.
-   If you prefer to keep it private, add an `imagePullSecret` to the pod
-   instead.
+2. Keep the Docker Hub repository **public** (like `danifuu/m3uparser`);
+   otherwise add an `imagePullSecret` to the pod instead.
 3. Wait for the pod:
 
    ```bash
