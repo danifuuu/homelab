@@ -42,7 +42,7 @@ spec:
         # A fresh Longhorn volume is root-owned. Orca refuses a data root that
         # other users can read, so create the private layout before it starts.
         - name: prepare-data
-          image: busybox:1.37
+          image: busybox:1.38
           command:
             - sh
             - -c
