@@ -7,7 +7,7 @@
 # Bump ORCA_VERSION and re-run .github/workflows/orca-image.yaml. The mobile
 # app negotiates a protocol with the server, so keep the phone app updated when
 # you bump this.
-FROM node:24-bookworm-slim
+FROM node:26-bookworm-slim
 
 ARG ORCA_VERSION=1.4.284
 ARG OPENCODE_VERSION=2.4.3
