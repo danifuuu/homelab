@@ -2,6 +2,10 @@
 
 GitOps homelab: a bare-metal Talos Kubernetes cluster fully managed by Flux CD. Git (`main` branch) is the source of truth — there is no local `kubectl apply`/`helm install`; changes take effect only by committing to `main` and letting Flux reconcile.
 
+## Workflow: every change goes through a PR
+
+Never commit or push directly to `main`, not even for a one-line fix, a values tweak or a docs change. Always: branch off `main` → commit → push the branch → open a PR (`gh pr create`) → review → merge. Flux only reconciles after the merge.
+
 ## Layout
 
 - `k8s/` — Flux GitOps root. `k8s/flux-system/gotk-sync.yaml` sets the Flux `path: ./k8s`. Each component dir holds its release-stage manifests (`namespace.yaml`, `repository.yaml`, `release.yaml`) plus a `resources/` subdir for custom resources.
