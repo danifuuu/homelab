@@ -13,4 +13,11 @@ spec:
         kind: HelmRepository
         name: intel-device-plugin
   values:
+    # Renamed from the chart default (gpudeviceplugin-sample) to force the
+    # operator to rebuild the plugin DaemonSet. The 0.37.2 operator adds
+    # -prefix=/host to the args but does not reconcile the existing DaemonSet
+    # volumes, so a DS upgraded from 0.37.1 keeps /dev/dri mounted at /dev/dri,
+    # the plugin scans /host/dev, finds nothing and the node loses its GPU
+    # resource. Upstream: intel/intel-device-plugins-for-kubernetes#2416
+    name: gpudeviceplugin
     sharedDevNum: 2
