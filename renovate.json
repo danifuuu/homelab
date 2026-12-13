@@ -15,6 +15,13 @@
       "matchManagers": ["docker-compose", "dockerfile", "kubernetes"],
       "matchFileNames": ["k8s/flux-system/gotk-components.yaml"],
       "enabled": false
+    },
+    {
+      "description": "The Flux controllers are only applied at bootstrap, so a merged bump needs a manual flux install",
+      "matchFileNames": ["k8s/flux-system/gotk-components.yaml"],
+      "prBodyNotes": [
+        "**After merging, apply the controllers by hand.** `k8s/flux-system/gotk-components.yaml` is only applied during bootstrap, so merging this PR alone leaves the cluster on the old controllers. Run `version=$(sed -n 's/^# Flux Version: v//p' k8s/flux-system/gotk-components.yaml) && flux install --version=\"v$version\"` afterwards (see AGENTS.md → Flux wiring)."
+      ]
     }
   ]
 }

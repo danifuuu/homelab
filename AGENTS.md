@@ -30,6 +30,16 @@ Current service state: jellyfin is **disabled** (manifests kept in `k8s/services
 
 `k8s/flux-system/gotk-sync.yaml` and `gotk-components.yaml` are Flux-generated — don't hand-edit them; re-run bootstrap if needed.
 
+**Merging a Flux bump does not upgrade the controllers.** The root `k8s/kustomization.yaml` does not include `k8s/flux-system/`, so `gotk-components.yaml` is only applied at bootstrap: the file in Git is the desired-version record, not a reconciled object. After merging the Renovate PR (or any change to that file), apply it to the cluster by hand:
+
+```bash
+version=$(sed -n 's/^# Flux Version: v//p' k8s/flux-system/gotk-components.yaml)
+flux install --version="v$version"    # same manifest bootstrap applies
+kubectl -n flux-system get deploy      # images should match the file
+```
+
+The local `flux` CLI must be at least the target version (it refuses to install a newer minor); fetch the matching release binary if it lags. Renovate repeats this reminder in the body of Flux bump PRs.
+
 ## Secrets
 
 Secrets are delivered by **External Secrets Operator** (`k8s/infrastructure/external-secrets/`) backed by **Bitwarden Secrets Manager**. `k8s/infrastructure/external-secrets/resources/` defines the `ClusterSecretStore bitwarden` and the `ExternalSecret`s for AdGuard, the Telegram bot and Grafana. The Jellyfin `ExternalSecret` is kept commented out while the service is disabled.
