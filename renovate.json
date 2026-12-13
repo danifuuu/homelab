@@ -79,6 +79,12 @@
       "matchFileNames": ["k8s/services/orca/Dockerfile"],
       "matchDatasources": ["npm", "github-releases"],
       "groupName": "orca image toolchain"
+    },
+    {
+      "description": "Keep the Orca image's kubectl on the cluster's minor line. Talos runs v1.35.x and kubectl only supports ±1 minor from the API server, so do not take 1.36+ until the cluster moves.",
+      "matchFileNames": ["k8s/services/orca/Dockerfile"],
+      "matchDepNames": ["kubernetes/kubernetes"],
+      "allowedVersions": "1.35.x"
     }
   ]
 }
