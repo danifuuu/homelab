@@ -9,6 +9,57 @@
   "kubernetes": {
     "managerFilePatterns": ["/k8s/.+\\.ya?ml$/"]
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Track the Orca server release tarball pinned by the Dockerfile ARG. Bumping this changes the runtime protocol, so keep the mobile app in step.",
+      "managerFilePatterns": ["/^k8s/services/orca/Dockerfile$/"],
+      "matchStrings": ["ARG ORCA_VERSION=(?<currentValue>\\S+)"],
+      "depNameTemplate": "stablyai/orca",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver",
+      "extractVersionTemplate": "^v?(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Track the OpenCode CLI pinned by the Dockerfile ARG.",
+      "managerFilePatterns": ["/^k8s/services/orca/Dockerfile$/"],
+      "matchStrings": ["ARG OPENCODE_VERSION=(?<currentValue>\\S+)"],
+      "depNameTemplate": "@opencode/cli-linux-x64",
+      "datasourceTemplate": "npm",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "Track kubectl pinned by the Dockerfile ARG.",
+      "managerFilePatterns": ["/^k8s/services/orca/Dockerfile$/"],
+      "matchStrings": ["ARG KUBECTL_VERSION=v?(?<currentValue>\\S+)"],
+      "depNameTemplate": "kubernetes/kubernetes",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver",
+      "extractVersionTemplate": "^v?(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Track the Flux CLI pinned by the Dockerfile ARG.",
+      "managerFilePatterns": ["/^k8s/services/orca/Dockerfile$/"],
+      "matchStrings": ["ARG FLUX_VERSION=v?(?<currentValue>\\S+)"],
+      "depNameTemplate": "fluxcd/flux2",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver",
+      "extractVersionTemplate": "^v?(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Track kustomize pinned by the Dockerfile ARG.",
+      "managerFilePatterns": ["/^k8s/services/orca/Dockerfile$/"],
+      "matchStrings": ["ARG KUSTOMIZE_VERSION=(?<currentValue>\\S+)"],
+      "depNameTemplate": "kubernetes-sigs/kustomize",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver",
+      "extractVersionTemplate": "^kustomize/v(?<version>.+)$"
+    }
+  ],
   "packageRules": [
     {
       "description": "Ignore docker image updates in flux-managed gotk-components manifest — flux manager handles these holistically",
@@ -22,6 +73,12 @@
       "prBodyNotes": [
         "**After merging, apply the controllers by hand.** `k8s/flux-system/gotk-components.yaml` is only applied during bootstrap, so merging this PR alone leaves the cluster on the old controllers. Run `version=$(sed -n 's/^# Flux Version: v//p' k8s/flux-system/gotk-components.yaml) && flux install --version=\"v$version\"` afterwards (see AGENTS.md → Flux wiring)."
       ]
+    },
+    {
+      "description": "Group the Orca server image toolchain (Dockerfile ARGs) into one PR",
+      "matchFileNames": ["k8s/services/orca/Dockerfile"],
+      "matchDatasources": ["npm", "github-releases"],
+      "groupName": "orca image toolchain"
     }
   ]
 }
