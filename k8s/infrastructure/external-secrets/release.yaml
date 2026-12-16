@@ -21,20 +21,15 @@ spec:
   upgrade:
     disableWait: true
   values:
-    # Roll the controller after the internal CA (homelab-ca) was reissued on
-    # 2026-12-03 so it picks up the newly issued TLS material.
-    podAnnotations:
-      homelab.home.arpa/restarted-at: "2026-12-16T10:32Z"
     # Bitwarden Secrets Manager requires the Rust SDK sidecar, served over HTTPS.
     # Its TLS secret (bitwarden-tls-certs) is issued in
     # external-secrets/resources/sdk-server-certificate.yaml.
     bitwarden-sdk-server:
       enabled: true
-      # The SDK server reads certificate files only at startup. Roll it after
-      # cert-manager reissued the certificate on 2026-12-03; otherwise it keeps
-      # serving the old leaf cert signed by the previous CA and ESO rejects it.
-      podAnnotations:
-        homelab.home.arpa/restarted-at: "2026-12-16"
+      # The SDK server only reads its certificate files at startup, so let
+      # Reloader roll it whenever cert-manager renews bitwarden-tls-certs.
+      deploymentAnnotations:
+        secret.reloader.stakater.com/reload: bitwarden-tls-certs
       # Observed ~12Mi; was BestEffort.
       resources:
         requests:
