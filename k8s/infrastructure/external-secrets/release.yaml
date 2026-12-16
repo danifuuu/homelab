@@ -21,6 +21,10 @@ spec:
   upgrade:
     disableWait: true
   values:
+    # Restart the controller after the internal CA (homelab-ca) was reissued on
+    # 2026-12-03 so it reloads the new ca.crt instead of caching the old one.
+    podAnnotations:
+      homelab.home.arpa/restarted-at: "2026-12-16"
     # Bitwarden Secrets Manager requires the Rust SDK sidecar, served over HTTPS.
     # Its TLS secret (bitwarden-tls-certs) is issued in
     # external-secrets/resources/sdk-server-certificate.yaml.
