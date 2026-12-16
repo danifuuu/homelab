@@ -50,7 +50,7 @@ Secrets are delivered by **External Secrets Operator** (`k8s/infrastructure/exte
 
 ## TLS
 
-`cert-manager` issues a self-signed bootstrap issuer → internal CA (`ClusterIssuer homelab-ca`) → wildcard `*.homelab.home.arpa` cert used by the `homelab-gateway` HTTPS listener. The Bitwarden SDK server also gets a cert from `homelab-ca`.
+`cert-manager` issues a self-signed bootstrap issuer → internal CA (`ClusterIssuer homelab-ca`) → wildcard `*.homelab.home.arpa` cert used by the `homelab-gateway` HTTPS listener. The Bitwarden SDK server also gets a cert from `homelab-ca`; Stakater Reloader (scoped to `external-secrets`) rolls the SDK server pod when `bitwarden-tls-certs` is renewed, since it only reads its cert files at startup.
 
 ## Commands
 
