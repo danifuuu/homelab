@@ -24,7 +24,7 @@ spec:
     # Roll the controller after the internal CA (homelab-ca) was reissued on
     # 2026-12-03 so it picks up the newly issued TLS material.
     podAnnotations:
-      homelab.home.arpa/restarted-at: "2026-12-16"
+      homelab.home.arpa/restarted-at: "2026-12-16T10:32Z"
     # Bitwarden Secrets Manager requires the Rust SDK sidecar, served over HTTPS.
     # Its TLS secret (bitwarden-tls-certs) is issued in
     # external-secrets/resources/sdk-server-certificate.yaml.
